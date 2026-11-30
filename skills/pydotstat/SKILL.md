@@ -1,7 +1,7 @@
 ---
 name: pydotstat
 description: >-
-  Use when working with the pydotstat Python package or with .Stat Suite V8 at the OECD from Python - uploading SDMX-CSV dataflow files to a .Stat space (Design, Collect, Disseminate), downloading what .Stat or the OECD Data Explorer holds for a dataflow, comparing a local dataflow file with Design, Disseminate - Final and the Data Explorer, checking that a dataflow version, DSD, codelist or constraint exists in a space, or reading an upload error. Covers pydotstat.upload, pydotstat.compare_uploaded, pydotstat.core, dotstat_io.exe, the REST URLs of the spaces, data and structure queries, versions and the errors met so far.
+  Use when working with the pydotstat Python package or with .Stat Suite V8 at the OECD from Python - uploading SDMX-CSV dataflow files to a .Stat space (Design, Collect, Disseminate), downloading what .Stat or the OECD Data Explorer holds for a dataflow, comparing a local dataflow file with Design, Disseminate - Final and the Data Explorer, checking that a dataflow version, DSD, codelist or constraint exists in a space, or reading an upload error, or choosing the codes of a new DSD (search the Data Explorer for the same indicator first) and writing structures from a YAML spec (pydotstat.structures). Covers pydotstat.upload, pydotstat.compare_uploaded, pydotstat.core, dotstat_io.exe, the REST URLs of the spaces, data and structure queries, versions and the errors met so far.
 ---
 
 # pydotstat: uploading to .Stat and comparing with what is there
@@ -17,6 +17,14 @@ the traps, and how to read the results. Facts checked in November 2026.
 - Input: one SDMX-CSV 1.0 file per dataflow, named `<DSD>@<DF>.csv`, whose
   `DATAFLOW` column holds `AGENCY:DSD@DF(version)`. That column decides the
   dataflow and the version the tools talk to.
+- **Zipped files are accepted (0.3.0 and later): never unzip before using
+  pydotstat.** `upload` and `compare_uploaded` take a `.csv`, a `.zip`
+  (one or several `.csv` inside, each one its own dataflow file) or a folder
+  of both. Each zip entry is extracted into a temporary folder next to the
+  zip for the time of its comparison and upload, then deleted, so the zip
+  must be on a network drive like a plain file. In a folder, a plain `.csv`
+  wins over a zip entry of the same name. Before 0.3.0 only plain `.csv`
+  files were read (`pip show pydotstat` gives the version).
 - The package has no project settings. A project that uses it keeps its own
   notes (where its files are, its codelists, its checks) in its own skill.
 - Until a project switches to the package, it may still carry the earlier
@@ -105,6 +113,12 @@ order: Design → internal → external.
   start): that is not an answer from .Stat, so run the request again before
   concluding anything.
 - Anonymous requests to restricted spaces answer 404, not 401.
+- **One request at a time.** While one dotstat_io waits (for example for
+  the sign-in), a second one exits at once with code 0, no output and no
+  file (28 November 2026). An upload started that way does nothing, and a
+  download looks like an empty dataflow (pydotstat then reports "in .Stat:
+  0"). Check `tasklist | grep -i dotstat` before starting one, and never run
+  two .Stat commands in parallel.
 
 ## Data queries
 
@@ -130,11 +144,23 @@ Use them before an upload, to see which SDMX artefacts the space lacks.
 - **Disseminate - Final, external access** answers anonymously (curl with
   `-A sdmx-client`). A new version missing there is normal before release.
 - **Design** refuses anonymous structure queries (404, "No Results Found").
-  The user reports that dotstat_io can download structures, but on
-  20 November 2026 `download -p <file.xml> -u <Design dataflow URL> -f id`
-  answered "Error code: 406 Not Acceptable" for every dataflow tried, with
-  and without `?references=all`. The working invocation is not known yet:
-  ask the user how they do it, or ask for a structure export from the DLM.
+  **dotstat_io reads them with `format=structure`** (found 28 November
+  2026; without it the answer is 406 Not Acceptable, which lists the formats
+  accepted: `structure`, `xml-structure-3.0.0`, `sdmx-3.0`,
+  `json-structure-2.0.0`):
+  `download -p <file.xml> -u "https://dotstat-store.oecd.org/design/rest/codelist/<AGENCY>/<ID>/all?detail=allstubs&format=structure" -f id`
+  returns every version Design holds (SDMX-ML 2.1). Works for codelist,
+  conceptscheme, datastructure, dataflow. An artefact Design lacks leaves no
+  file.
+- **Design does not hold every published artefact.** On 28 November 2026 it
+  had `OECD.CFE.EDS:CL_MEASURE_LA` 1.1 and 1.2 only (non-final), not the
+  published 1.0. The DLM then refuses the DSD that references it ("DSD ...
+  doesn't exist in the Mapping Store" for its dataflow; "Not Created:
+  Content Constraint ..., Missing references - Dataflow ..."). Check every
+  codelist a structure file references against Design before the user
+  uploads it, and give the published copy of the missing ones
+  (`https://sdmx.oecd.org/public/rest/codelist/<AGENCY>/<ID>/<VERSION>`) to
+  upload first.
 - A failed Design *data* download is a hint that the dataflow or its
   version does not exist in Design, not proof (dotstat_io may have crashed,
   or the dataflow has no data yet).
@@ -142,6 +168,87 @@ Use them before an upload, to see which SDMX artefacts the space lacks.
   (prefixes vary, so use full namespace URIs). `Dataflow` elements also
   appear inside constraints as references: skip those without a
   `Structure` child. Constraint values are in `KeyValue` / `Value`.
+
+## Choosing codes for a new structure: look in the Data Explorer first
+
+When a new DSD or dataflow needs codes that are not settled yet, **go
+online first**. This covers a measure, a unit, a dimension, or a new
+codelist (e.g. how to code births and deaths). Search the OECD Data
+Explorer for dataflows that publish the same indicator, or a similar one,
+and reuse the codes they use. Do not draft a codelist of your own, and do
+not leave the choice to the user, before this search.
+
+1. Search: the Data Explorer's search service answers anonymously.
+   ```
+   curl --ssl-no-revoke -A sdmx-client -H "Content-Type: application/json" -X POST \
+     "https://dotstat-search.oecd.org/api/search?tenant=oecd" \
+     -d '{"lang":"en","search":"live births","rows":100,"start":0,"facets":{}}'
+   ```
+   `dataflows` in the answer lists `agencyId`, `dataflowId`, `version` and
+   `name`. Try several wordings ("births", "deaths regions", "mortality").
+   On Windows, curl needs `--ssl-no-revoke` (schannel error
+   CRYPT_E_NO_REVOCATION_CHECK); Python's urllib works as is.
+2. Prefer, in this order:
+   - the same agency and family: OECD.CFE.EDS regional (`DSD_REG_*`, TL2
+     and TL3), FUA and city (`DSD_FUA_*`), local-area (`DSD_LA_*`);
+   - then other agencies.
+3. Read the codes: `https://sdmx.oecd.org/public/rest/dataflow/<agency>/<DSD@DF>/<version>?references=all`
+   returns the DSD, the codelists (code names in English and French) and
+   two constraints:
+   - `CR_A_<DSD@DF>`, type Actual: the codes that have data;
+   - `CR_<DSD@DF>`, type Allowed: the codes allowed.
+   Note, for each dimension, the codes used for the indicator (MEASURE
+   with its UNIT_MEASURE, SEX, AGE...), the codelist and its version.
+4. Check that the codes exist in the codelist version that the new DSD
+   uses. It may not be the codelist of the example: the regional DSDs use
+   `CL_REG_MEASURE` 2.4, while the local-area DSDs use `OECD.CFE.EDS:CL_MEASURE`
+   1.0 or `CL_MEASURE_LA`.
+5. Show the user the closest examples, and propose to follow one of them:
+   - The coding is copied as it is: a measure in the example stays a
+     measure here, not a code of a new dimension.
+   - **If the closest example lacks a code, ask the user before dropping it
+     or computing the file again.** Give the options, with what each one
+     changes in the data, and recommend one. For example: drop the code,
+     reuse a code from another published dataflow, or request a new code.
+     Do not invent a codelist for it.
+   - Draft a codelist of your own only when no dataflow publishes anything
+     like the indicator, and the user agrees.
+   - Change the data or the spec only after the user has decided.
+
+Example (27 November 2026), births and deaths of local areas
+(`DSD_LA_DEMO_BIRTHS_DDOWN`):
+- The regional `DSD_REG_DEMO` 2.4 (`DF_DEMO`, `DF_FERTILITY`,
+  `DF_DEATH_5Y`) codes births as MEASURE `LIVE_BIRTHS` with UNIT_MEASURE
+  `BR`, and deaths as MEASURE `MORT` with `DT`. It has no natural change
+  (no NETNAT) and no births-or-deaths dimension.
+- So the local-area dataflow dropped NETNAT and its BIRTHS_DEATHS
+  dimension, and uses `LIVE_BIRTHS`/`BR` and `MORT`/`DT` of
+  `OECD.CFE.EDS:CL_MEASURE` 1.0 and `OECD:CL_UNIT_MEASURE` 1.23. Both
+  codelists already hold these codes.
+- This shows how to compare the codes. It is not a rule to drop codes like
+  NETNAT: ask the user each time.
+
+## pydotstat.structures
+
+Writes SDMX-ML 2.1 structures from a YAML spec that `update` refreshes from
+the data:
+
+```
+python -m pydotstat.structures update|check|build <spec.yaml>
+python -m pydotstat.structures import <spec.yaml> "AGENCY:DSD@DF(VERSION)" ...
+```
+
+Read the "Structures" section of the README first. Then:
+
+- Fill each `TODO` of the spec with the codes found and agreed with the user
+  as above.
+- A DSD that is published (final) but missing from Design is imported, not
+  typed again. Do not edit what the import wrote: the build must give the
+  published artefacts back. Check E8 lists any difference; no E8 means
+  they are identical. Errors in their annotations come as W11: fixing them
+  needs a new version.
+- A `--draft` build is never for upload.
+- The user uploads structures to Design in the DLM.
 
 ## pydotstat.upload
 
@@ -165,7 +272,8 @@ Use them before an upload, to see which SDMX artefacts the space lacks.
 
 `python -m pydotstat.compare_uploaded <DSD> --folder <folder> [--dataflows DF_...] [--stages ...] [--use-cache] [--output-dir DIR] [--design-url URL] [--disseminate-url URL] [--exe PATH]`
 
-- Compares every `<folder>/<DSD>@DF_*.csv` with `design`, `disseminate` and
+- Compares every `<folder>/<DSD>@DF_*.csv` (plain or inside a `.zip` of the
+  folder) with `design`, `disseminate` and
   `final_external`, and those stages with each other. It prints an
   IDENTICAL/DIFFERENT overview, then the details.
 - `--folder` is required unless `DOTSTAT_DIR` is set. Outputs go to
