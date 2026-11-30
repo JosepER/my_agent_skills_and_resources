@@ -17,6 +17,12 @@ General guidelines for all my work. Language-specific coding rules live in skill
 - When making edits to existing code, **prefer small, reviewable edits**:  keep diffs easy to follow.
 - If a larger refactor seems worthwhile, propose it and wait for approval before doing it.
 
+## Git branches
+
+- Before modifying an existing project, consider whether the work should go on a **new branch**, and suggest one when it should, especially for large changes.
+- **Always ask before creating or switching to a branch**: propose a branch name and the branch to start from, then wait for approval. This also applies when other instructions say to branch first. If the user has already asked for a new branch, that counts as approval.
+- If the user prefers not to branch, continue on the current branch and don't ask again for the same task.
+
 ## Script sections
 
 - Scripts can be split into sections with a header comment: the comment marker and a space, the section name and a space, then dashes up to **column 79** (the whole line is exactly 79 characters).
