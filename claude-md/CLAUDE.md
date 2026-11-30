@@ -10,6 +10,20 @@ General guidelines for all my work. Language-specific coding rules live in skill
 
 - Before writing, editing or reviewing Python code (`.py` files or `.ipynb` notebooks), load the `python-style` skill and follow it.
 
+## Methodological decisions
+
+- **Always consult me on methodological details before applying them.** Don't choose a method yourself and explain it afterwards, even if there is a common default or other instructions say to proceed without asking.
+- This covers any choice that could change the results or what they mean, for example:
+  - How to aggregate: e.g. the mean of the rates of each unit (each unit counts the same), or the sum of the numerators divided by the sum of the denominators (large units count more). Also weights, and how to calculate averages across countries.
+  - Definitions: indicators, groups, thresholds, units of analysis and geographical levels.
+  - Data: sources, years, samples, exclusions, missing values, outliers, imputation and corrections.
+  - Statistical methods, models and their parameters.
+- **Give me options if possible**, usually 2 to 4. For each one, explain in plain words what it measures and its pros and cons. Say which one you recommend and why. If it's quick, show how the results change with each option (e.g. for a few countries).
+- Before asking, check how the project or my colleagues already calculate the same indicator, and tell me if an option would be different.
+- Ask before writing the final code or results, and group the questions. Looking at the data and testing the options to prepare the questions is fine. If a new choice comes up later, stop and ask before continuing with the work that depends on it.
+- If you can't ask me, don't present the results as final: show the main options side by side if possible, and list the pending decisions at the start of your reply.
+- Once I've decided, write the decision and the reason in the script's documentation, and don't ask again for the same task unless something relevant changes.
+
 ## Working on existing scripts
 
 - When reviewing or editing existing scripts, **don't change their file type (e.g. `.py` ↔ `.ipynb`) without asking for permission first**.

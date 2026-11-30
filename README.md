@@ -7,6 +7,7 @@ Claude Code skills and instructions I use for OECD work.
 | Path | What it is |
 | --- | --- |
 | `skills/oecd-chart-design-aesthetics/` | Visual design and wording rules for OECD-style charts (palettes, typography, gridlines, titles, sources and notes). |
+| `skills/oecd-country-comparison-charts/` | Slide charts that compare two groups across countries, with a highlighted country, flags and OECD or EU averages. Includes a matplotlib script (needs the internal `oecdplots` and `oecdutils` packages). |
 | `skills/oecd-writing-style/` | Drafting and proofreading English text in OECD house style (OECD Style Guide, 4th edition, 2025). |
 | `skills/pydotstat/` | Using the `pydotstat` package and .Stat Suite V8 at the OECD: uploading SDMX-CSV dataflow files, comparing them with Design, Disseminate - Final and the Data Explorer, `dotstat_io`, data and structure queries. |
 | `skills/python-style/` | My Python coding style (Python 3.12, a uv or venv project environment instead of the system Python, type hints, Google-style docstrings, Polars, scripts vs. notebooks). |
@@ -15,7 +16,7 @@ Claude Code skills and instructions I use for OECD work.
 
 Each skill follows the standard layout: a `SKILL.md` with `name` and
 `description` frontmatter, plus optional `references/` files that the skill
-loads when needed.
+loads when needed and `scripts/` with code to reuse.
 
 ## Installing
 
