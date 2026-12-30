@@ -10,9 +10,10 @@
 #
 # Usage:
 #   bash install.sh               # skills only
-#   bash install.sh --claude-md   # also copy claude-md/CLAUDE.md to
-#                                 # <claude dir>/CLAUDE.md if it differs (an
-#                                 # existing one is saved as CLAUDE.md.bak)
+#   bash install.sh --claude-md   # also copy CLAUDE.md and the AGENTS.md
+#                                 # it imports from claude-md/ to <claude dir>
+#                                 # if they differ (existing ones are saved
+#                                 # as CLAUDE.md.bak and AGENTS.md.bak)
 #   bash install.sh --dry-run     # show what would be updated, change nothing
 #
 # The Claude directory defaults to ~/.claude. Set CLAUDE_DIR to use another.
@@ -114,6 +115,30 @@ remove_stale_skill_files() {
     done < <(find "$target_dir" -type f -print0)
 }
 
+# Copy one file of claude-md/ to the Claude directory if it differs. An
+# existing one is saved with .bak added to its name first.
+sync_instruction_file() {
+    local file_name="$1"
+    local source_path="$repo_root/claude-md/$file_name"
+    local target_path="$claude_dir/$file_name"
+
+    if same_file "$source_path" "$target_path"; then
+        unchanged_files+=("$file_name")
+    elif [ -e "$target_path" ]; then
+        updated_files+=("$file_name (changed, old one saved as $file_name.bak)")
+        if [ "$dry_run" = false ]; then
+            cp "$target_path" "$target_path.bak"
+            cp "$source_path" "$target_path"
+        fi
+    else
+        updated_files+=("$file_name (new)")
+        if [ "$dry_run" = false ]; then
+            mkdir -p "$claude_dir"
+            cp "$source_path" "$target_path"
+        fi
+    fi
+}
+
 # Print a heading with a count, then one indented line per file.
 print_file_list() {
     local heading="$1"
@@ -155,27 +180,12 @@ for skill in "$skills_source"/*/; do
     remove_stale_skill_files "$source_dir" "$target" "$skill_name"
 done
 
-# CLAUDE.md -------------------------------------------------------------------
+# CLAUDE.md and AGENTS.md -----------------------------------------------------
 
 if [ "$include_claude_md" = true ]; then
-    claude_md_source="$repo_root/claude-md/CLAUDE.md"
-    claude_md_target="$claude_dir/CLAUDE.md"
-
-    if same_file "$claude_md_source" "$claude_md_target"; then
-        unchanged_files+=("CLAUDE.md")
-    elif [ -e "$claude_md_target" ]; then
-        updated_files+=("CLAUDE.md (changed, old one saved as CLAUDE.md.bak)")
-        if [ "$dry_run" = false ]; then
-            cp "$claude_md_target" "$claude_md_target.bak"
-            cp "$claude_md_source" "$claude_md_target"
-        fi
-    else
-        updated_files+=("CLAUDE.md (new)")
-        if [ "$dry_run" = false ]; then
-            mkdir -p "$claude_dir"
-            cp "$claude_md_source" "$claude_md_target"
-        fi
-    fi
+    # AGENTS.md goes first: CLAUDE.md imports it.
+    sync_instruction_file "AGENTS.md"
+    sync_instruction_file "CLAUDE.md"
 fi
 
 # Summary ---------------------------------------------------------------------

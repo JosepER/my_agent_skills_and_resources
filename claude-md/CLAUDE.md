@@ -9,6 +9,24 @@ General guidelines for all my work. Language-specific coding rules live in skill
 ## Language-specific style
 
 - Before writing, editing or reviewing Python code (`.py` files or `.ipynb` notebooks), load the `python-style` skill and follow it.
+- Before running Python or installing packages, follow the rules on uv and environments in `AGENTS.md`, imported here:
+
+@AGENTS.md
+
+## Task Hub
+
+I track my work in Task Hub, through its MCP tools (`list_tasks`, `get_task`...). Skip this section for quick questions.
+
+- **Task numbers**: "task 34" or "#34" is the cloud task with that number, and "L5" is a task stored only on this computer. Open either with `get_task`. Mention the number when you talk about a task.
+- **Before substantial work**: look for a matching task or a waiting handover with `list_tasks`, read it with `get_task` and take it with `claim_task`. If nothing matches, ask me whether to add a task.
+- **While working**: record important decisions and findings with `add_note`.
+- **When you finish**: use `complete_task` with a report of one or two sentences. If you can't finish, use `hand_over` with what's done, what remains, where the work is and what's blocking.
+- **New tasks**: give a `token_estimate` if an agent could do the task.
+- **Spare tasks**: leave tasks marked `spare` alone until I say there are tokens to spare.
+- **Recurring tasks** are separate, with their own numbers: find them with `list_recurring`, read the instructions with `get_recurring` and, when I ask you to run one, always finish with `report_run`.
+- **Local tasks stay on this computer**: never copy their content to a cloud task, a commit or any online service. Use `push_to_cloud` only when I ask, and show me what would be uploaded before confirming.
+- **Never put passwords, tokens, raw data or confidential information in Task Hub.** Point to where the files are instead.
+- If the Task Hub tools aren't available or fail, tell me in one line and carry on with the work.
 
 ## Methodological decisions
 

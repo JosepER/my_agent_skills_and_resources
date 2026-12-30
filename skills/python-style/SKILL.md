@@ -19,7 +19,7 @@ These rules add the Python specifics to the general coding guidelines in `CLAUDE
 - Prefer **uv**: declare dependencies in `pyproject.toml`, commit `uv.lock` and `.python-version`, and let `uv sync` create `.venv/` in the project.
 - Make uv use a Python it downloads and manages rather than one already on the computer: set `python-preference = "only-managed"` under `[tool.uv]` in `pyproject.toml`.
 - Run everything through the project environment: `uv run python script.py`, `uv run pytest`. Add packages with `uv add` (or `uv add --dev`), not `pip install`.
-- If uv isn't available, use a project `.venv` (`python -m venv .venv`) and call `.venv/bin/python` explicitly.
+- If uv is missing, install it. If it can't be installed, use a project `.venv` (`python -m venv .venv`) and call `.venv/bin/python` explicitly.
 - Write commands in READMEs, CI and Dockerfiles the same way (`uv sync`, `uv run ...`). In a container the image's own Python is already dedicated to the app, so uv may use it there.
 - Keep `.venv/` out of git and out of Docker build contexts.
 
