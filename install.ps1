@@ -14,8 +14,9 @@
     The Claude Code directory. Defaults to .claude in your user profile.
 
 .PARAMETER IncludeClaudeMd
-    Also copy claude-md\CLAUDE.md to <ClaudeDir>\CLAUDE.md if it differs. An
-    existing CLAUDE.md is saved as CLAUDE.md.bak first.
+    Also copy CLAUDE.md and the AGENTS.md it imports from claude-md\ to
+    <ClaudeDir> if they differ. Existing ones are saved as CLAUDE.md.bak and
+    AGENTS.md.bak first.
 
 .PARAMETER DryRun
     Show what would be updated without changing any files.
@@ -126,6 +127,36 @@ function Remove-StaleSkillFiles {
     }
 }
 
+function Sync-InstructionFile {
+    <#
+    .SYNOPSIS
+        Copy one file of claude-md\ to the Claude Code directory if it differs.
+        An existing one is saved with .bak added to its name first.
+    #>
+    param([string]$FileName)
+
+    $sourcePath = Join-Path (Join-Path $PSScriptRoot "claude-md") $FileName
+    $targetPath = Join-Path $ClaudeDir $FileName
+
+    if (Test-SameFile $sourcePath $targetPath) {
+        $unchangedFiles.Add($FileName)
+    }
+    elseif (Test-Path $targetPath) {
+        $updatedFiles.Add("$FileName (changed, old one saved as $FileName.bak)")
+        if (-not $DryRun) {
+            Copy-Item $targetPath "$targetPath.bak" -Force
+            Copy-Item $sourcePath $targetPath -Force
+        }
+    }
+    else {
+        $updatedFiles.Add("$FileName (new)")
+        if (-not $DryRun) {
+            New-Item -ItemType Directory -Force $ClaudeDir | Out-Null
+            Copy-Item $sourcePath $targetPath -Force
+        }
+    }
+}
+
 function Write-FileList {
     <#
     .SYNOPSIS
@@ -172,29 +203,12 @@ foreach ($skill in Get-ChildItem $skillsSource -Directory) {
     Remove-StaleSkillFiles -SourceDir $skill.FullName -TargetDir $target -SkillName $skill.Name
 }
 
-# CLAUDE.md -------------------------------------------------------------------
+# CLAUDE.md and AGENTS.md -----------------------------------------------------
 
 if ($IncludeClaudeMd) {
-    $claudeMdSource = Join-Path $PSScriptRoot "claude-md\CLAUDE.md"
-    $claudeMdTarget = Join-Path $ClaudeDir "CLAUDE.md"
-
-    if (Test-SameFile $claudeMdSource $claudeMdTarget) {
-        $unchangedFiles.Add("CLAUDE.md")
-    }
-    elseif (Test-Path $claudeMdTarget) {
-        $updatedFiles.Add("CLAUDE.md (changed, old one saved as CLAUDE.md.bak)")
-        if (-not $DryRun) {
-            Copy-Item $claudeMdTarget "$claudeMdTarget.bak" -Force
-            Copy-Item $claudeMdSource $claudeMdTarget -Force
-        }
-    }
-    else {
-        $updatedFiles.Add("CLAUDE.md (new)")
-        if (-not $DryRun) {
-            New-Item -ItemType Directory -Force $ClaudeDir | Out-Null
-            Copy-Item $claudeMdSource $claudeMdTarget -Force
-        }
-    }
+    # AGENTS.md goes first: CLAUDE.md imports it.
+    Sync-InstructionFile -FileName "AGENTS.md"
+    Sync-InstructionFile -FileName "CLAUDE.md"
 }
 
 # Summary ---------------------------------------------------------------------

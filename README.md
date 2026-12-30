@@ -11,8 +11,9 @@ Claude Code skills and instructions I use for OECD work.
 | `skills/oecd-writing-style/` | Drafting and proofreading English text in OECD house style (OECD Style Guide, 4th edition, 2025). |
 | `skills/pydotstat/` | Using the `pydotstat` package and .Stat Suite V8 at the OECD: uploading SDMX-CSV dataflow files, comparing them with Design, Disseminate - Final and the Data Explorer, `dotstat_io`, data and structure queries. |
 | `skills/python-style/` | My Python coding style (Python 3.12, a uv or venv project environment instead of the system Python, type hints, Google-style docstrings, Polars, scripts vs. notebooks). |
-| `install.ps1`, `install.sh` | Scripts that copy the skills (and optionally the global CLAUDE.md) into `~/.claude/` on Windows and macOS/Linux. |
-| `claude-md/CLAUDE.md` | My global Claude Code instructions (language-agnostic coding guidelines, with a pointer to `python-style`). Kept in a subfolder so it doesn't act as this repo's own project instructions. |
+| `install.ps1`, `install.sh` | Scripts that copy the skills (and optionally the global CLAUDE.md and AGENTS.md) into `~/.claude/` on Windows and macOS/Linux. |
+| `claude-md/CLAUDE.md` | My global Claude Code instructions (language-agnostic coding guidelines, with a pointer to `python-style`, and how to use Task Hub). Kept in a subfolder so it doesn't act as this repo's own project instructions. |
+| `claude-md/AGENTS.md` | Rules for any coding agent on installing uv and running Python only in a project environment. `CLAUDE.md` imports it, so the two must stay in the same folder. |
 
 Each skill follows the standard layout: a `SKILL.md` with `name` and
 `description` frontmatter, plus optional `references/` files that the skill
@@ -34,7 +35,7 @@ On Windows:
 
 ```powershell
 .\install.ps1                    # skills only
-.\install.ps1 -IncludeClaudeMd   # also install the global CLAUDE.md
+.\install.ps1 -IncludeClaudeMd   # also install the global CLAUDE.md and AGENTS.md
 .\install.ps1 -DryRun            # show what would be updated, change nothing
 ```
 
@@ -42,12 +43,13 @@ On macOS or Linux:
 
 ```bash
 bash install.sh               # skills only
-bash install.sh --claude-md   # also install the global CLAUDE.md
+bash install.sh --claude-md   # also install the global CLAUDE.md and AGENTS.md
 bash install.sh --dry-run     # show what would be updated, change nothing
 ```
 
-With the CLAUDE.md option, an existing `~/.claude/CLAUDE.md` that differs from
-the repo's is saved as `CLAUDE.md.bak` before being replaced. Install it together with the skills:
+With the CLAUDE.md option, an existing `CLAUDE.md` or `AGENTS.md` in
+`~/.claude/` that differs from the repo's is saved with `.bak` added to its name
+before being replaced. Install it together with the skills:
 it tells Claude to load `python-style`.
 
 ### Linking instead of copying
@@ -63,10 +65,10 @@ foreach ($skill in "oecd-chart-design-aesthetics", "oecd-writing-style", "python
 }
 ```
 
-For the global instructions, copy the file into place:
+For the global instructions, copy the two files into place:
 
 ```powershell
-Copy-Item "$repo\claude-md\CLAUDE.md" "$env:USERPROFILE\.claude\CLAUDE.md"
+Copy-Item "$repo\claude-md\*.md" "$env:USERPROFILE\.claude\"
 ```
 
 ## Adding a skill
